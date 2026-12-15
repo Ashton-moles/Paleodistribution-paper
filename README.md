@@ -47,7 +47,32 @@ Median permutation importance and tests (pre vs post, unpaired Mann-Whitney, Hol
 
 Most medians are zero because many genera depend on one variable and the rest contribute nothing, so the means and the figure at the top show the spread better than the medians do. Full tables: [`Results/importance_summary.csv`](Results/importance_summary.csv) and [`Results/importance_tests.csv`](Results/importance_tests.csv).
 
-### 4. Oxygen and temperature are collinear, so they were tested separately
+### 4. Each genus depends on a different variable
+Counting the single most important variable for each kept genus model: `80` of `100` pre-extinction models are led by temperature, against `20` of `54` post-extinction models, with particulate organic carbon (`15`), sulfate, hydrogen sulfide and oxygen (`6` each) making up much of the rest. (Counts from [`Results/dominant_variable_counts.csv`](Results/dominant_variable_counts.csv).)
+
+![Dominant variable per genus](Plots/extra_dominant_variable.png)
+
+The heatmap shows the same thing genus by genus: one dark cell per row.
+
+![Per-genus importance heatmap](Plots/extra_importance_heatmap.png)
+
+### 5. Where and how well the fossils are sampled
+Occurrence maps on paleocoordinates, the paleolatitude distribution, and records per stage:
+
+![Paleogeographic occurrence map](Plots/extra_paleo_map.png)
+
+| | |
+|---|---|
+| ![Paleolatitude](Plots/extra_paleolatitude.png) | ![Sampling effort](Plots/extra_sampling_effort.png) |
+
+### 6. Model skill diagnostics
+Held-out AUC and TSS for all fitted genus models, and skill against the number of presence records per genus:
+
+| | |
+|---|---|
+| ![Model skill](Plots/extra_model_skill.png) | ![AUC vs sample size](Plots/extra_auc_vs_sample_size.png) |
+
+### 7. Oxygen and temperature are collinear, so they were tested separately
 Pearson |r| screening and dendrograms showed O₂ and temperature move together in cGENIE, so the models were repeated with each removed in turn (`Data/ENM_results_*_sans_*.csv`) rather than trusting a single model with both.
 
 ![Collinearity heatmaps](Statistics/Pre_and_post_extinction_collinearity_heatmaps.png)
@@ -78,7 +103,7 @@ with seawater pO₂ derived from O₂, potential temperature, salinity and a pre
 
 | Path | Contents |
 |---|---|
-| [`R scripts/pipeline/`](R%20scripts/pipeline) | Modular pipeline: `00_setup` to `04_stats_niche` (data, models, plots, stats), `05_metabolic_index` (Φ and NetCDF export), `06_models_phi` and `07_phi_predictor_tests` (Φ as a predictor), `08_readme_summary` (numbers and figure above). See its own [README](R%20scripts/pipeline/README.md) for run order and caches |
+| [`R scripts/pipeline/`](R%20scripts/pipeline) | Modular pipeline: `00_setup` to `04_stats_niche` (data, models, plots, stats), `05_metabolic_index` (Φ and NetCDF export), `06_models_phi` and `07_phi_predictor_tests` (Φ as a predictor), `08_readme_summary` (numbers and headline figure), `09_extra_plots` (diagnostic and summary figures). See its own [README](R%20scripts/pipeline/README.md) for run order and caches |
 | `R scripts/paleo_distribution_script.R`, `Metabolic index calculator.R` | The original single-file analysis scripts |
 | `Data/` | Cleaned occurrences (`example_epme_cleaned_binned.RData`, `epme_data.csv`), model result tables (`ENM_results_*.csv`), Ao/Eo trait table |
 | `Results/` | Summary tables produced by `08_readme_summary.R` |
@@ -98,6 +123,7 @@ The full pipeline (`00`–`07`) additionally needs R packages `terra`, `sf`, `di
 ## Limitations (read before citing a number)
 
 - **Background points** come from the whole global raster, which inflates AUC. Read AUC as a relative score; a restricted accessible-area background is implemented in `07_phi_predictor_tests.R`.
+- **Few presences per genus:** the kept models are fitted on a median of about 10 presence records (training + test, range 4 to 31), and across all models test AUC rises with presence count (Spearman 0.41). Treat individual genus results cautiously; the pre vs post pattern across ~150 models is the more reliable signal.
 - **Quality filter:** only models with 0.8 ≤ test AUC < 1 are summarised (`100` of `232` pre, `54` of `175` post), and no sensitivity test of that threshold has been run yet.
 - **Multiple testing:** Holm correction is applied to the pre/post importance tests above; the within-group Dunn and Wilcoxon tests in `04_stats_niche.R` are not yet corrected.
 - **Pre and post model sets** contain different genera, so they are compared as independent samples.

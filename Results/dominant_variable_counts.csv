@@ -1,0 +1,12 @@
+"Epoch","var","n","share"
+"Pre-extinction","Dissolved oxygen",15,0.15
+"Pre-extinction","Particulate organic carbon",1,0.01
+"Pre-extinction","Sulfate",1,0.01
+"Pre-extinction","pH",3,0.03
+"Pre-extinction","Temperature",80,0.8
+"Post-extinction","Hydrogen sulfide",6,0.111111111111111
+"Post-extinction","Dissolved oxygen",6,0.111111111111111
+"Post-extinction","Particulate organic carbon",15,0.277777777777778
+"Post-extinction","Sulfate",6,0.111111111111111
+"Post-extinction","pH",1,0.0185185185185185
+"Post-extinction","Temperature",20,0.37037037037037
