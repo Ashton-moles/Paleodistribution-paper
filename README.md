@@ -3,6 +3,7 @@
 Species-distribution modelling and the **Metabolic Index** applied to ~73,000 fossil occurrences and Earth-system-model output (cGENIE), written in R.
 
 ![R](https://img.shields.io/badge/R-4.x-276DC3?logo=r&logoColor=white)
+[![CI](https://github.com/Ashton-moles/Paleodistribution-paper/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashton-moles/Paleodistribution-paper/actions/workflows/ci.yml)
 ![Methods](https://img.shields.io/badge/methods-MaxEnt%20%7C%20Metabolic%20Index-2a9d8f)
 ![Data](https://img.shields.io/badge/data-PBDB%20%2B%20cGENIE-e76f51)
 
@@ -19,7 +20,7 @@ Species-distribution modelling and the **Metabolic Index** applied to ~73,000 fo
 | **Main result** | Temperature is the dominant predictor pre-extinction (median permutation importance `94.4%`) and far less so afterwards (`9.2%`, Holm-adjusted Mann-Whitney p = `3.9e-08`) |
 | **Second approach** | Metabolic Index (Φ) from pO₂, temperature and phylum traits, as a physiological test independent of the statistical models |
 
-All numbers above are computed by [`08_readme_summary.R`](R%20scripts/pipeline/08_readme_summary.R) from files committed in this repo ([`Results/`](Results)); rerun it to reproduce them in seconds.
+All numbers above are recomputed on every push by continuous integration (badge above) using [`08_readme_summary.R`](R%20scripts/pipeline/08_readme_summary.R) from files committed in this repo ([`Results/`](Results)); rerun it to reproduce them in seconds.
 
 ## Key results
 
@@ -72,7 +73,10 @@ Held-out AUC and TSS for all fitted genus models, and skill against the number o
 |---|---|
 | ![Model skill](Plots/extra_model_skill.png) | ![AUC vs sample size](Plots/extra_auc_vs_sample_size.png) |
 
-### 7. Oxygen and temperature are collinear, so they were tested separately
+### 7. The result survives changing the quality filter
+![Sensitivity analysis](Plots/extra_sensitivity.png)
+
+### 8. Oxygen and temperature are collinear, so they were tested separately
 Pearson |r| screening and dendrograms showed O₂ and temperature move together in cGENIE, so the models were repeated with each removed in turn (`Data/ENM_results_*_sans_*.csv`) rather than trusting a single model with both.
 
 ![Collinearity heatmaps](Statistics/Pre_and_post_extinction_collinearity_heatmaps.png)
@@ -103,9 +107,11 @@ with seawater pO₂ derived from O₂, potential temperature, salinity and a pre
 
 | Path | Contents |
 |---|---|
-| [`R scripts/pipeline/`](R%20scripts/pipeline) | Modular pipeline: `00_setup` to `04_stats_niche` (data, models, plots, stats), `05_metabolic_index` (Φ and NetCDF export), `06_models_phi` and `07_phi_predictor_tests` (Φ as a predictor), `08_readme_summary` (numbers and headline figure), `09_extra_plots` (diagnostic and summary figures). See its own [README](R%20scripts/pipeline/README.md) for run order and caches |
+| [`R scripts/pipeline/`](R%20scripts/pipeline) | Modular pipeline: `00_setup` to `04_stats_niche` (data, models, plots, stats), `05_metabolic_index` (Φ and NetCDF export), `06_models_phi` and `07_phi_predictor_tests` (Φ as a predictor), `08_readme_summary` (numbers and headline figure), `09_extra_plots` (diagnostic and summary figures), `10_sensitivity` (robustness to the quality filter). See its own [README](R%20scripts/pipeline/README.md) for run order and caches |
 | `R scripts/paleo_distribution_script.R`, `Metabolic index calculator.R` | The original single-file analysis scripts |
 | `Data/` | Cleaned occurrences (`example_epme_cleaned_binned.RData`, `epme_data.csv`), model result tables (`ENM_results_*.csv`), Ao/Eo trait table |
+| `tests/testthat/` | Unit tests for the Metabolic Index functions: air-saturated water gives ~200 matm pO₂, linearity in O₂, and the Φ unit chain |
+| `.github/workflows/ci.yml` | CI: runs the tests, `08`, `09` and `10` on every push |
 | `Results/` | Summary tables produced by `08_readme_summary.R` |
 | `Plots/`, `Statistics/`, `gifs/` | Figures, collinearity diagnostics and animated model outputs |
 | `ENM_prediction_plots_*`, `response_curves_*` | Per-genus prediction maps and response curves |
@@ -116,6 +122,8 @@ with seawater pO₂ derived from O₂, potential temperature, salinity and a pre
 # from the repository root
 install.packages(c("dplyr", "tidyr", "ggplot2"))
 source("R scripts/pipeline/08_readme_summary.R")   # headline numbers + figure (seconds)
+source("R scripts/pipeline/10_sensitivity.R")      # robustness to the quality filter
+testthat::test_dir("tests/testthat")               # Metabolic Index unit tests
 ```
 
 The full pipeline (`00`–`07`) additionally needs R packages `terra`, `sf`, `dismo`, `rJava` (with Java and `maxent.jar`), `virtualspecies`, `palaeoverse`, `PaleoClimR`, `AquaEnv` and `ncdf4`, plus the cGENIE output. Run order, caches and settings are in the [pipeline README](R%20scripts/pipeline/README.md). The Φ scripts expect the trait table at `Data/Ao_and_Eo.csv` (columns `phylum`, `Ao`, `Eo`); the committed copy is `Data/Ao and Eo.csv`.
@@ -124,13 +132,20 @@ The full pipeline (`00`–`07`) additionally needs R packages `terra`, `sf`, `di
 
 - **Background points** come from the whole global raster, which inflates AUC. Read AUC as a relative score; a restricted accessible-area background is implemented in `07_phi_predictor_tests.R`.
 - **Few presences per genus:** the kept models are fitted on a median of about 10 presence records (training + test, range 4 to 31), and across all models test AUC rises with presence count (Spearman 0.41). Treat individual genus results cautiously; the pre vs post pattern across ~150 models is the more reliable signal.
-- **Quality filter:** only models with 0.8 ≤ test AUC < 1 are summarised (`100` of `232` pre, `54` of `175` post), and no sensitivity test of that threshold has been run yet.
-- **Multiple testing:** Holm correction is applied to the pre/post importance tests above; the within-group Dunn and Wilcoxon tests in `04_stats_niche.R` are not yet corrected.
+- **Quality filter:** only models with 0.8 ≤ test AUC < 1 are summarised (`100` of `232` pre, `54` of `175` post). The direction of the result does not depend on that choice, though its size does (median post-extinction temperature importance ranges from 0% to about 52% across settings): across 20 combinations of lower AUC cut-off (none to 0.9) and minimum presence count (any to 10), median temperature importance is lower post-extinction in all 20 and the Holm-adjusted p-value is below 0.05 in all 20 ([`10_sensitivity.R`](R%20scripts/pipeline/10_sensitivity.R), [`Results/sensitivity.csv`](Results/sensitivity.csv)).
+- **Multiple testing:** Holm correction is applied to the pre/post importance tests above. The Dunn tests in `04_stats_niche.R` use the Holm-adjusted p-values that `FSA::dunnTest` reports by default; the pre vs post Wilcoxon tests in that script are uncorrected, which is why the table above is computed separately in `08`.
 - **Pre and post model sets** contain different genera, so they are compared as independent samples.
 - **Oxygen and temperature are collinear** in cGENIE; dropping one at a time answers a different question from keeping both.
 - **Φ uses phylum-averaged** A₀ and E₀, which assumes taxa within a phylum behave alike, and Φ is a function of the same O₂, temperature and salinity inputs, so it is not independent evidence about the environment.
 - **The Φ-as-predictor scripts (`06`, `07`) have been tested on stand-in data only and have not yet been run on the real dataset**, so no result from them is reported here.
 - Environment grid is 10° (cGENIE), nearest-cell extraction uses planar distance in degrees, and results are for one cGENIE depth level.
+
+## Next steps
+
+1. Run the Metabolic Index predictor tests (`06`, `07`) on the full cGENIE output and report Φ against temperature and oxygen as predictors, using spatial-block cross-validation and an accessible-area background.
+2. Add an `renv` lockfile and a Dockerfile so the full pipeline, not just the summary scripts, reproduces from a clean machine.
+3. Resolve the POC / DOM naming so every script, table and figure uses one organic-carbon variable.
+4. Port the Φ calculation to Python and fit a scikit-learn emulator against the R implementation.
 
 ## Data and acknowledgements
 
