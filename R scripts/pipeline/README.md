@@ -13,6 +13,7 @@ Put this folder at `Paleodistribution paper/R scripts/pipeline/`.
 | `06_models_phi.R` | Sections 16 Phi rasters on the 10 degree model grid, 17a/17b MaxEnt per genus with and without Phi (very slow), 18 paired comparison, 19 the four collinearity scenarios with Phi added (very slow), 20 importance box plots with Phi |
 | `07_phi_predictor_tests.R` | Sections 22 one-layer models for Phi, each variable and latitude (spatial-block CV), 23 transfer from pre to post extinction, 24 Phi at occupied vs available cells (no MaxEnt) |
 | `08_readme_summary.R` | Headline statistics, pre vs post importance tests (Holm-adjusted) and the README figure, computed from the committed result files. Needs only dplyr, tidyr, ggplot2; writes `Results/` and `Plots/importance_pre_vs_post.png` |
+| `09_extra_plots.R` | Model-skill, dominant-variable, heatmap, sampling-effort, paleolatitude and paleo-map figures (`Plots/extra_*.png`). Needs dplyr, tidyr, ggplot2 |
 
 Every script begins by moving to the project folder and sourcing `00_setup.R`, so each runs in a fresh R session. If the `project_dir` path at the top is wrong on your computer, either edit it, or set the working directory to your `Paleodistribution paper` folder yourself first (RStudio: Session > Set Working Directory > Choose Directory); the scripts then use that.
 
