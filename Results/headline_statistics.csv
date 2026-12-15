@@ -1,0 +1,13 @@
+"metric","value"
+"occurrence records in cleaned dataset (all stages)",72961
+"occurrence records, Wordian-Anisian",72961
+"genera in cleaned dataset",3354
+"phyla in cleaned dataset",11
+"genus-level models fitted, pre-extinction",232
+"genus-level models fitted, post-extinction",175
+"models kept (0.8 <= test AUC < 1), pre",100
+"models kept (0.8 <= test AUC < 1), post",54
+"mean test AUC of kept models, pre",0.919
+"mean test AUC of kept models, post",0.9
+"median test TSS of kept models, pre",0.891
+"median test TSS of kept models, post",0.837
