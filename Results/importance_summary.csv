@@ -1,0 +1,13 @@
+"Epoch","Variable","n_models","median","q25","q75","mean"
+"Pre-extinction","H2S",100,0,0,0,0.12
+"Pre-extinction","O2",100,0,0,12.44,17.8
+"Pre-extinction","POC",100,0,0,0,1.61
+"Pre-extinction","SO4",100,0,0,3.73,3.24
+"Pre-extinction","pH",100,0,0,0,2.52
+"Pre-extinction","temp",100,94.44,63.88,99.58,74.71
+"Post-extinction","H2S",54,0,0,5.51,10.08
+"Post-extinction","O2",54,0,0,0,8.48
+"Post-extinction","POC",54,0,0,51.11,25.7
+"Post-extinction","SO4",54,1.87,0,25.29,19.59
+"Post-extinction","pH",54,0,0,0,2.18
+"Post-extinction","temp",54,9.19,0,60.32,32.11
