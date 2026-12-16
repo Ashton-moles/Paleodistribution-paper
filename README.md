@@ -4,6 +4,7 @@ Species-distribution modelling and the **Metabolic Index** applied to ~73,000 fo
 
 ![R](https://img.shields.io/badge/R-4.x-276DC3?logo=r&logoColor=white)
 [![CI](https://github.com/Ashton-moles/Paleodistribution-paper/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashton-moles/Paleodistribution-paper/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-port%20%2B%20tests-3776AB?logo=python&logoColor=white)
 ![Methods](https://img.shields.io/badge/methods-MaxEnt%20%7C%20Metabolic%20Index-2a9d8f)
 ![Data](https://img.shields.io/badge/data-PBDB%20%2B%20cGENIE-e76f51)
 
@@ -17,7 +18,8 @@ Species-distribution modelling and the **Metabolic Index** applied to ~73,000 fo
 | **Data** | `72,961` cleaned marine fossil occurrences, `3,354` genera, `11` phyla (Paleobiology Database, Wordian to Anisian) paired with cGENIE ocean model output (O₂, temperature, pH, H₂S, SO₄, POC, salinity) |
 | **Models** | `232` pre-extinction and `175` post-extinction per-genus MaxEnt models; `100` and `54` pass the quality filter (0.8 ≤ test AUC < 1) |
 | **Model skill (kept models)** | mean test AUC `0.919` pre / `0.900` post; median test TSS `0.891` pre / `0.837` post (10-fold CV) |
-| **Main result** | Temperature is the dominant predictor pre-extinction (median permutation importance `94.4%`) and far less so afterwards (`9.2%`, Holm-adjusted Mann-Whitney p = `3.9e-08`) |
+| **Main result** | Temperature carries most of the predictive weight in pre-extinction niche models (median permutation importance `94.4%`) and far less afterwards (`9.2%`, Holm-adjusted Mann-Whitney p = `3.9e-08`). Temperature and O₂ are collinear in cGENIE, so this shows where the models *rely* on temperature, not that temperature alone caused the distributions |
+| **Engineering** | Modular R pipeline with caching, R and Python unit tests, a Python port of the Metabolic Index validated against R on 96 reference cases (to 1e-9), CI, Makefile, Dockerfile |
 | **Second approach** | Metabolic Index (Φ) from pO₂, temperature and phylum traits, as a physiological test independent of the statistical models |
 
 All numbers above are recomputed on every push by continuous integration (badge above) using [`08_readme_summary.R`](R%20scripts/pipeline/08_readme_summary.R) from files committed in this repo ([`Results/`](Results)); rerun it to reproduce them in seconds.
@@ -110,6 +112,8 @@ with seawater pO₂ derived from O₂, potential temperature, salinity and a pre
 | [`R scripts/pipeline/`](R%20scripts/pipeline) | Modular pipeline: `00_setup` to `04_stats_niche` (data, models, plots, stats), `05_metabolic_index` (Φ and NetCDF export), `06_models_phi` and `07_phi_predictor_tests` (Φ as a predictor), `08_readme_summary` (numbers and headline figure), `09_extra_plots` (diagnostic and summary figures), `10_sensitivity` (robustness to the quality filter). See its own [README](R%20scripts/pipeline/README.md) for run order and caches |
 | `R scripts/paleo_distribution_script.R`, `Metabolic index calculator.R` | The original single-file analysis scripts |
 | `Data/` | Cleaned occurrences (`example_epme_cleaned_binned.RData`, `epme_data.csv`), model result tables (`ENM_results_*.csv`), Ao/Eo trait table |
+| `python/` | Python port of the seawater pO₂ and Metabolic Index functions, with pytest tests that compare it to the R reference values in `tests/fixtures/golden_phi.csv` |
+| `Makefile`, `Dockerfile`, `CHANGELOG.md`, `Data/README.md` | One-command reproduction, container, change history, data dictionary |
 | `tests/testthat/` | Unit tests for the Metabolic Index functions: air-saturated water gives ~200 matm pO₂, linearity in O₂, and the Φ unit chain |
 | `.github/workflows/ci.yml` | CI: runs the tests, `08`, `09` and `10` on every push |
 | `Results/` | Summary tables produced by `08_readme_summary.R` |
@@ -121,12 +125,28 @@ with seawater pO₂ derived from O₂, potential temperature, salinity and a pre
 ```r
 # from the repository root
 install.packages(c("dplyr", "tidyr", "ggplot2"))
+make all                                           # tests + headline numbers + figures (needs R, Python, make)
+# or step by step:
 source("R scripts/pipeline/08_readme_summary.R")   # headline numbers + figure (seconds)
 source("R scripts/pipeline/10_sensitivity.R")      # robustness to the quality filter
 testthat::test_dir("tests/testthat")               # Metabolic Index unit tests
 ```
 
 The full pipeline (`00`–`07`) additionally needs R packages `terra`, `sf`, `dismo`, `rJava` (with Java and `maxent.jar`), `virtualspecies`, `palaeoverse`, `PaleoClimR`, `AquaEnv` and `ncdf4`, plus the cGENIE output. Run order, caches and settings are in the [pipeline README](R%20scripts/pipeline/README.md). The Φ scripts expect the trait table at `Data/Ao_and_Eo.csv` (columns `phylum`, `Ao`, `Eo`); the committed copy is `Data/Ao and Eo.csv`.
+
+## Skills demonstrated (with where to look)
+
+| Skill | Evidence in this repo |
+|---|---|
+| Statistical judgement | Pre vs post tests with Holm correction and effect sizes (`08`); sensitivity of the result to the quality filter (`10`); collinearity screening; written limitations |
+| Model evaluation | 10-fold CV, AUC/TSS; spatial-block CV and accessible-area background implemented in `07` (not yet run on the real data); sample-size diagnostic (`Plots/extra_auc_vs_sample_size.png`) |
+| Scientific data handling | 73k messy PBDB records cleaned and deduplicated; NetCDF export with CF-style dimensions (`05`); geospatial extraction with `terra`/`sf` |
+| Implementing published methods | Metabolic Index and seawater solubility equations with documented unit chain, in R and Python |
+| Cross-language validation | Python port tested against R output on 96 cases; this caught a silent `mean()` bug in the R code (`CHANGELOG.md`) |
+| Software practice | Modular scripts with caches, unit tests (`testthat`, `pytest`), CI, Makefile, Dockerfile, data dictionary, changelog |
+| Data visualisation | `ggplot2`/`patchwork` figures throughout `Plots/` |
+
+**How this relates to genomics work.** The data are fossils rather than sequences, but the problems are the ones that recur in bioinformatics: high-dimensional feature importance with correlated predictors, presence-only data with synthetic background (the same structure as positive-unlabelled learning), cross-validation that respects spatial structure the way genomic CV must respect families and chromosomes, many models and therefore multiple testing, and results that must be reproducible by someone else. This repository does not contain NGS, variant-calling or single-cell work.
 
 ## Limitations (read before citing a number)
 

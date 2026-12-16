@@ -24,3 +24,14 @@ jobs:
         run: Rscript "R scripts/pipeline/09_extra_plots.R"
       - name: Sensitivity analysis
         run: Rscript "R scripts/pipeline/10_sensitivity.R"
+
+  python-port:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r python/requirements.txt
+      - name: Python Metabolic Index port vs R reference values
+        run: python -m pytest -q python/tests
