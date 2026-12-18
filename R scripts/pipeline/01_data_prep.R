@@ -6,12 +6,12 @@
 # at its top, so it works in a fresh R session. See README.md for the run order.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("here", "dplyr", "palaeoverse", "PaleoClimR", "sf", "terra"))

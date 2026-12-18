@@ -1,5 +1,5 @@
 ############################################################################################################
-# 00_setup.R: shared by every script in this folder. Sourced automatically; you never need to run it yourself.
+# 00_setup.R: shared by every script in this folder. Sourced automatically by each script.
 ############################################################################################################
 # Contains: package loading helper, cache helpers, project constants and the helper functions that were
 # defined part-way through the original paleo_distribution_script.R.
@@ -8,7 +8,7 @@
 # ---- Package loading ------------------------------------------------------------------------------------
 # Canonical attach order = the order of the library() calls in the original script. use_pkgs() always
 # re-attaches in this order, so function masking (e.g. dplyr::select vs raster::select, terra::mask vs
-# raster::mask) is the same in every script, whatever you ran earlier in the session.
+# raster::mask) is the same in every script, regardless of what was run earlier in the session.
 .pkg_order <- c("rayshader", "tidyr", "here", "broom", "FSA", "cowplot", "exactRankTests", "ggtext",
                 "gridGraphics", "sf", "dismo", "ggpubr", "maps", "raster", "installr", "ggpattern", "rJava",
                 "disdat", "SDMtune", "ggplot2", "paletteer", "dplyr", "rnaturalearth", "rnaturalearthdata",
@@ -48,7 +48,7 @@ dir.create(file.path("Data", "cache"), showWarnings = FALSE, recursive = TRUE)
 
 # ---- Cache helpers ---------------------------------------------------------------------------------------
 # Each script saves what later scripts need into Data/cache/<name>.rds and loads what it needs at the top.
-# Loading a cache overwrites same-named objects in your session, so every script starts from a clean state.
+# Loading a cache overwrites same-named objects in the session, so every script starts from a clean state.
 # terra rasters cannot be saved directly, so they are wrapped on save and unwrapped on load.
 cache_path <- function(name) file.path("Data", "cache", paste0(name, ".rds"))
 
@@ -95,14 +95,14 @@ install_project_packages <- function() {
     "FSA", "exactRankTests", "ggpattern",
     "palaeoverse", "rgplates", "AquaEnv", "devtools"
   )
-  # Loaded in the original script but not used by any code in it; install only if you want them:
+  # Loaded in the original script but not used by any code in it; optional:
   optional_pkgs <- c("rayshader", "disdat", "SDMtune", "ggridges", "ggpubr", "ggtext", "gridGraphics",
                      "cowplot", "magick", "Cairo", "RNetCDF", "stars", "installr")
 
   to_install <- cran_pkgs[!vapply(cran_pkgs, requireNamespace, logical(1), quietly = TRUE)]
   if (length(to_install)) install.packages(to_install) else message("All CRAN packages already installed.")
 
-  # PaleoClimR comes from GitHub. Add force = TRUE only if you want to update it.
+  # PaleoClimR comes from GitHub. Add force = TRUE to update it.
   if (!requireNamespace("PaleoClimR", quietly = TRUE)) {
     devtools::install_github("richardstockey/PaleoClimR")
   }

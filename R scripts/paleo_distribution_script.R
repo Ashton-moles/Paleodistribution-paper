@@ -2502,7 +2502,7 @@ wilcox.exact(unknown_enm$H2S.permutation.importance, unknown_enm_post$H2S.permut
 ##############################################
 # paleolat graph
 ###############################################
-# Ensure you have your full list of numeric stages for consistent axes
+# Full list of numeric stages, for consistent axes
 all_stages <- as.numeric(as.character(unique(global_survivor_epme_data$stg)))
 phyla_list <- unique(global_survivor_epme_data$phylum)
 
@@ -2842,7 +2842,7 @@ for (i in 1:length(motility_list)) {
     geom_histogram(aes(y = after_stat(density)), 
                    bins = 30, alpha = 0.8, position = "identity") +
     geom_density(alpha = 0.4, colour = "black") +
-    # CHANGE 1: Use ncol = 1 and strip.position = "left" to stack variables vertically
+    # Use ncol = 1 and strip.position = "left" to stack variables vertically
     facet_wrap(~Variable, scales = "free", ncol = 1, strip.position = "left") +
     scale_fill_manual(values = my_colors) +
     labs(title = p, x = NULL, y = NULL) +

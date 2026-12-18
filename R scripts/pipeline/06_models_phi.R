@@ -12,32 +12,32 @@
 #   env_plus_phi : env_all + a Phi layer for the genus's phylum
 #   phi_only     : the phylum's Phi layer alone
 #   o2_temp_sal  : O2 + temperature + salinity, the three inputs Phi is built from
-#   phi_threshold: (NEW, only if phi_crit is set) the shortfall below the critical Phi, max(phi_crit - Phi, 0), alone
+#   phi_threshold: (only if phi_crit is set) the shortfall below the critical Phi, max(phi_crit - Phi, 0), alone
 # Phi is a function of O2, temperature and salinity, so it adds no new information; the question is whether the
 # physiological combination predicts distribution better than the separate variables. The cleanest test is
 # phi_only vs o2_temp_sal (same inputs). Section 18 compares them with paired tests, Holm-corrected.
 #
-# CHANGES in this version, and why (each is also commented where it is made):
+# Design notes (each is also commented where it applies):
 #  1. Phi is calculated on the cGENIE model cells and then painted onto the 10 degree grid (section 16), instead of
-#     being calculated from already-painted rasters. WHY: each cell's own latitude is used for the pressure term and
+#     being calculated from already-painted rasters. Reason: each cell's own latitude is used for the pressure term and
 #     Phi is built the same way as every other variable. Section 16 prints how much the numbers differ.
-#  2. phi_crit setting + a "shortfall" layer and a phi_threshold model set. WHY: see change 3.
+#  2. phi_crit setting + a "shortfall" layer and a phi_threshold model set. See note 3.
 #  3. MaxEnt feature classes. The original settings (noproduct, nothreshold, nohinge) mean the model can only fit
 #     smooth curves, but the physiological idea behind Phi is a LIMIT: below some Phi an animal cannot live there.
 #     MaxEnt cannot switch hinge features on for one variable only, so there are two routes: (a) the phi_threshold
 #     predictor builds the limit into the layer itself, leaving every other predictor untouched (fair comparison);
-#     (b) maxent_feature_mode lets you rerun EVERYTHING with hinge (or hinge + product) features as a sensitivity
+#     (b) maxent_feature_mode reruns every model with hinge (or hinge + product) features as a sensitivity
 #     check. Results from a non-default mode are saved with a suffix (e.g. ENM_phi_pre_hinge.csv) so they never
 #     overwrite the original-settings results. If "original" and "hinge" agree on which predictor wins, the finding
 #     does not depend on the feature settings.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("tidyr", "sf", "dismo", "raster", "rJava", "ggplot2", "dplyr", "tidyverse", "PaleoClimR", "sp",
@@ -49,13 +49,13 @@ seed         <- 2024    # set.seed(seed + genus number) before every split and b
 quick_test   <- FALSE   # TRUE = only the first `n_test_genera` genera per period, to check everything runs
 n_test_genera <- 5
 
-# CHANGE 2 (new setting): critical Phi. Phi = 1 is where oxygen supply just meets RESTING demand, but only if your Ao
+# Critical Phi. Phi = 1 is where oxygen supply just meets RESTING demand, but only if the Ao
 # values are on the Deutsch/Penn scale; most animals need a higher critical Phi to stay active. Replace 1 with the
-# value from your source for your taxa. NULL switches the threshold predictor off (as in 05_metabolic_index.R, keep
+# literature critical Phi for the taxa. NULL switches the threshold predictor off (as in 05_metabolic_index.R, keep
 # the same value in both files).
 phi_crit <- 1
 
-# CHANGE 3 (new setting): MaxEnt feature classes.
+# MaxEnt feature classes.
 #   "original"      : exactly the settings of 02_models.R (linear + quadratic only). Use this for the main result.
 #   "hinge"         : hinge features allowed, so a response can have a sharp step. Sensitivity check.
 #   "product_hinge" : hinge and product features allowed (product lets O2 x temperature interact, which Phi builds in).
@@ -75,7 +75,7 @@ run_tag <- if (maxent_feature_mode == "original") "" else paste0("_", maxent_fea
 
 # The Phi functions (pO2, metabolic_index, ...) live in section 13 of 05_metabolic_index.R. Load them from there
 # if they are not in this session, so there is only one copy of them.
-if (!exists("pO2") || !exists("metabolic_index") || !exists("cgenie_phi_df")) {   # cgenie_phi_df is new (change 1)
+if (!exists("pO2") || !exists("metabolic_index") || !exists("cgenie_phi_df")) {   # cgenie_phi_df: see note 1
   src_mi <- readLines("R scripts/pipeline/05_metabolic_index.R")
   a <- grep("^# SECTION 13", src_mi)[1]
   b <- grep("^# SECTION 14", src_mi)[1]
@@ -91,12 +91,12 @@ if (!exists("pO2") || !exists("metabolic_index") || !exists("cgenie_phi_df")) { 
 #               05_metabolic_index (Ao/Eo averages, depth)
 # Writes cache: 06_phi_rasters: phi_stack_pre, phi_stack_post (one layer per phylum), phi_deficit_stack_pre/post
 #               (shortfall below phi_crit; NULL if phi_crit is NULL), o2ts_stack_pre, o2ts_stack_post
-# CHANGE 1: Phi is calculated on the cGENIE cells (cgenie_pO2_df / cgenie_phi_df in section 13 of 05_metabolic_index.R)
+# Phi is calculated on the cGENIE cells (cgenie_pO2_df / cgenie_phi_df in section 13 of 05_metabolic_index.R)
 # and then painted onto the 10 degree grid. Before, pO2 and Phi were calculated from rasters that had already been
 # painted onto the grid, using the grid cell's centre latitude. The O2/temperature/salinity stack (o2ts) is still made
 # the old way because it is only an input layer for the o2_temp_sal model, not a calculated one.
-# CHANGE 2: also makes the "shortfall" layers used by the phi_threshold model.
-# The cache must be remade (run this section again) after this change: older caches lack the deficit stacks.
+# Also makes the "shortfall" layers used by the phi_threshold model.
+# Older caches lack the deficit stacks; rerun this section to rebuild them.
 # The environmental rasters in 04_extracted are on the 10 degree grid, so Phi is rebuilt on that grid (the grid in
 # 05_metabolic_index.R is 1 degree, which cannot be stacked with them). Salinity is not in the environmental
 # set, so it is taken from the cGENIE output here.
@@ -121,7 +121,7 @@ build_phi_stack <- function(O2_df, temp_df, sal_df, env_stack, label) {
   # Same valid cells as the environmental layers, so every model set is fitted on the same cells
   o2ts <- mask(o2ts, env_stack[[1]])
 
-  # CHANGE 1: pO2 and Phi on the model cells, then painted onto the grid
+  # pO2 and Phi on the model cells, then painted onto the grid
   cells <- cgenie_pO2_df(O2_df, temp_df, sal_df, depth_m)
   message(label, ": pO2 range (matm) ", paste(round(range(cells$pO2, na.rm = TRUE), 1), collapse = " to "),
           "  (near 200 in well-oxygenated water)")
@@ -147,7 +147,7 @@ build_phi_stack <- function(O2_df, temp_df, sal_df, env_stack, label) {
   message(label, ": Phi on model cells vs from painted rasters (", traits$phylum[1], "): ", sum(both),
           " cells, median relative difference ", signif(median(rel), 2), ", maximum ", signif(max(rel), 2))
 
-  # CHANGE 2: shortfall below the critical Phi (0 where Phi >= phi_crit). A linear response to this layer is a
+  # Shortfall below the critical Phi (0 where Phi >= phi_crit). A linear response to this layer is a
   # threshold response to Phi, which the original MaxEnt settings could not fit.
   phi_deficit_stack <- NULL
   if (!is.null(phi_crit)) {
@@ -207,9 +207,9 @@ run_phi_enm <- function(period, occ, env_stack, phi_stack, o2ts_stack, phi_defic
       phi_only     = to_legacy(phi_layer),
       o2_temp_sal  = to_legacy(o2ts_stack)
     )
-    # CHANGE 2/3: the threshold predictor. The shortfall layer is 0 wherever Phi >= phi_crit and grows as Phi drops
+    # The threshold predictor. The shortfall layer is 0 wherever Phi >= phi_crit and grows as Phi drops
     # below it, so the model can learn "suitability falls off once oxygen supply is too low" with the same linear and
-    # quadratic features as every other predictor (see the header, change 3, for why this is done in the layer).
+    # quadratic features as every other predictor (see the header, note 3, for why this is done in the layer).
     if (!is.null(phi_deficit_stack)) {
       def_layer <- terra::mask(phi_deficit_stack[[ph]], env_stack[[1]]); names(def_layer) <- "phi_deficit"
       sets$phi_threshold <- to_legacy(def_layer)
@@ -293,8 +293,8 @@ save_cache(paste0("06_enm_phi_post", run_tag), c("ENM_phi_post", "ENM_phi_post_f
 #   env_plus_phi vs env_all     : does adding Phi to the environment help?
 #   phi_only     vs o2_temp_sal : Phi vs the raw variables it is built from (the cleanest test)
 #   phi_only     vs env_all     : one Phi layer vs the whole environmental set
-#   phi_threshold vs phi_only   : (NEW) the threshold form of Phi vs plain Phi
-#   phi_threshold vs o2_temp_sal: (NEW) the threshold form of Phi vs the raw variables it is built from
+#   phi_threshold vs phi_only   : the threshold form of Phi vs plain Phi
+#   phi_threshold vs o2_temp_sal: the threshold form of Phi vs the raw variables it is built from
 # Caveats to state with the result: background points come from the whole grid (inflates AUC for every model, but
 # equally across sets here); AUC/TSS come from one 10-fold split (the same split for every set); genera in the same
 # phylum share one Phi layer and are not independent.
@@ -308,13 +308,13 @@ comparisons <- list(
   c("env_plus_phi", "env_all"),
   c("phi_only",     "o2_temp_sal"),
   c("phi_only",     "env_all"),
-  # CHANGE 2/3 (new): does building the limit into the layer help? These rows are NA if phi_crit is NULL.
+  # Does building the limit into the layer help? These rows are NA if phi_crit is NULL.
   c("phi_threshold", "phi_only"),       # threshold form of Phi vs plain Phi
   c("phi_threshold", "o2_temp_sal")     # threshold form of Phi vs the raw variables it is built from
 )
 
 compare_models <- function(df, a, b, metric, period) {
-  # CHANGE (new): if a model set was not run at all (e.g. phi_threshold when phi_crit is NULL) return an NA row
+  # If a model set was not run at all (e.g. phi_threshold when phi_crit is NULL) return an NA row
   # instead of failing, so the table keeps the same shape.
   if (!all(c(a, b) %in% df$model)) {
     return(data.frame(period = period, metric = metric, model_a = a, model_b = b, n_genera = 0L,
@@ -382,7 +382,7 @@ print(as.data.frame(imp))
 # Writes cache: 06_enm_phi_scen: ENM_phi_scen, ENM_phi_scen_failures
 # Same four predictor sets as section 07 of 02_models.R (pre without temp, pre without O2, post without pH,
 # post without O2), each with one extra layer: Phi for the genus's phylum. One MaxEnt model per genus per scenario.
-# CHANGE vs section 07: each scenario uses its own matching occurrence set (07 used the unfiltered post data for
+# Difference from section 07: each scenario uses its own matching occurrence set (07 used the unfiltered post data for
 # the two post scenarios). Phylum without Ao/Eo values are skipped and logged, as in section 17.
 # CAUTION: Phi is built from O2 and temperature, so in the "without O2" and "without temp" scenarios Phi carries
 # back some of what was removed, and Phi is correlated with the O2/temperature layer that is still in. Share of
@@ -488,7 +488,7 @@ importance_long <- ENM_phi_scen %>%
   mutate(Variable = sub("\\.permutation\\.importance$", "", Variable)) %>%
   filter(!is.na(Importance))
 
-organic <- intersect(c("DOM", "POC"), unique(importance_long$Variable))   # whichever your data contain
+organic <- intersect(c("DOM", "POC"), unique(importance_long$Variable))   # whichever the data contain
 row_order <- c("pH", "H2S", "SO4", organic, "O2", "temp", "phi")          # bottom to top after coord_flip
 var_labels <- c(temp = "Temperature", O2 = "Diss. oxygen", pH = "pH", H2S = "Hydrogen sulphide", SO4 = "Sulphate",
                 DOM = "Diss. organic matter", POC = "Particulate organic carbon", phi = "Metabolic index")

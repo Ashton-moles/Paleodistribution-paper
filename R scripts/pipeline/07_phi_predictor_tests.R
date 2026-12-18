@@ -18,13 +18,13 @@
 # from an accessible area (cells within `bg_buffer_km` of the genus's occurrences) instead of the whole globe.
 # Neither fixes everything; see the caveats at the end of this header.
 #
-# CHANGES in this version, and why (each is also commented where it is made):
+# Design notes (each is also commented where it applies):
 #  1. Phi comes from 06_models_phi.R section 16, which now calculates it on the cGENIE model cells before painting it
 #     onto the grid (no change needed here, but re-run section 16 so the cache is current).
-#  2. NEW predictor "phi_deficit": the shortfall below the critical Phi, max(phi_crit - Phi, 0). It is added to the
-#     single-predictor test (22) and the transfer test (23). WHY: the physiological idea is a limit, and plain Phi
+#  2. Predictor "phi_deficit": the shortfall below the critical Phi, max(phi_crit - Phi, 0). It is added to the
+#     single-predictor test (22) and the transfer test (23). Reason: the physiological idea is a limit, and plain Phi
 #     with the original MaxEnt settings can only be fitted as a smooth curve, so Phi may look worse than it is.
-#  3. maxent_feature_mode: rerun everything with hinge (or hinge + product) features as a sensitivity check. WHY: if
+#  3. maxent_feature_mode: rerun everything with hinge (or hinge + product) features as a sensitivity check. Reason: if
 #     Phi's ranking changes when sharp steps are allowed, the first result depended on the feature settings. Results
 #     from a non-default mode are saved with a suffix, so they never overwrite the originals.
 #
@@ -34,12 +34,12 @@
 # aggregated by phylum). Cells are 10 degrees wide, so blocks and buffers are coarse. Distances are great-circle.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("tidyr", "dismo", "raster", "rJava", "ggplot2", "dplyr", "tidyverse", "sp", "terra"))
@@ -54,14 +54,14 @@ bg_buffer_km  <- 3000     # accessible area: cells within this distance of the g
 min_occ       <- 10       # minimum occurrences per genus (sections 22) / pre-extinction (section 23)
 min_occ_post  <- 5        # minimum post-extinction occurrences for the transfer test (section 23)
 
-# CHANGE 2 (new default): critical Phi. It now also builds the phi_deficit predictor (sections 22 and 23), and is
+# Critical Phi. It also builds the phi_deficit predictor (sections 22 and 23), and is
 # still used for the threshold columns in section 24. Phi = 1 is where oxygen supply just meets RESTING demand, but
-# only if your Ao values are on the Deutsch/Penn scale; most animals need a higher critical Phi to stay active.
-# Replace 1 with the value from your source, and keep it the same as in 05_metabolic_index.R and 06_models_phi.R.
+# only if the Ao values are on the Deutsch/Penn scale; most animals need a higher critical Phi to stay active.
+# Replace 1 with the literature value, and keep it the same as in 05_metabolic_index.R and 06_models_phi.R.
 # NULL switches phi_deficit off.
 phi_crit      <- 1
 
-# CHANGE 3 (new setting): MaxEnt feature classes; same meaning as in 06_models_phi.R.
+# MaxEnt feature classes; same meaning as in 06_models_phi.R.
 #   "original" = settings of 02_models.R (linear + quadratic only); "hinge" = sharp steps allowed;
 #   "product_hinge" = hinge and product (interaction) features allowed. Non-default modes add a suffix to every
 #   output name so they never overwrite the original results. Untested against real MaxEnt.
@@ -188,7 +188,7 @@ phi_layer_for <- function(phi_stack, phylum, env_stack) {
   l <- terra::mask(phi_stack[[phylum]], env_stack[[1]]); names(l) <- "phi"; l
 }
 
-# CHANGE 2 (new): the shortfall-below-phi_crit layer for one phylum (made in section 16 of 06_models_phi.R)
+# The shortfall-below-phi_crit layer for one phylum (made in section 16 of 06_models_phi.R)
 deficit_layer_for <- function(deficit_stack, phylum, env_stack) {
   l <- terra::mask(deficit_stack[[phylum]], env_stack[[1]]); names(l) <- "phi_deficit"; l
 }
@@ -236,7 +236,7 @@ run_single_predictors <- function(period, occ, env_stack, o2ts_stack, phi_stack,
     if (is.null(f)) { log_fail(g, "fewer than 2 spatial blocks with occurrences"); next }
 
     sets <- c(pool_legacy, list(phi = to_legacy(phi_layer_for(phi_stack, ph, env_stack))))
-    # CHANGE 2: the threshold form of Phi, scored on exactly the same folds and background as every other predictor
+    # The threshold form of Phi, scored on exactly the same folds and background as every other predictor
     if (!is.null(phi_deficit_stack)) sets$phi_deficit <- to_legacy(deficit_layer_for(phi_deficit_stack, ph, env_stack))
     for (pn in names(sets)) {
       tryCatch({
@@ -338,7 +338,7 @@ for (i in seq_along(survivors)) {
             list(phi = list(pre = to_legacy(phi_pre_l), post = to_legacy(phi_post_l)),
                  o2_temp_sal = pick(c("O2", "temp", "sal")),
                  env_all = pick(names(Env_rasters_all_pre))))
-  # CHANGE 2: the threshold form of Phi (pre layer to fit, post layer to score)
+  # The threshold form of Phi (pre layer to fit, post layer to score)
   if (!is.null(phi_crit)) {
     sets$phi_deficit <- list(pre  = to_legacy(deficit_layer_for(phi_deficit_stack_pre,  ph, Env_rasters_all_pre)),
                              post = to_legacy(deficit_layer_for(phi_deficit_stack_post, ph, Env_rasters_all_post)))

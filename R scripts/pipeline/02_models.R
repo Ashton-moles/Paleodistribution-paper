@@ -7,12 +7,12 @@
 # at its top, so it works in a fresh R session. See README.md for the run order.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("dplyr", "raster", "terra", "virtualspecies", "corrplot", "sp", "dismo", "rJava", "sf"))
@@ -22,7 +22,7 @@ use_pkgs(c("dplyr", "raster", "terra", "virtualspecies", "corrplot", "sp", "dism
 ############################################################################################################
 # Reads cache : 04_extracted
 # Writes cache: (none; writes PNGs to Statistics/)
-# NOTE: The correlation-grid block at the end selects a `DOM` column, but the colintest lists contain `POC` (bio_fparttot_POC). That block will error until you decide which variable is intended.
+# NOTE: The correlation-grid block at the end selects a `DOM` column, but the colintest lists contain `POC` (bio_fparttot_POC). That block will error until the intended variable (DOM or POC) is confirmed.
 
 load_cache("04_extracted")
 
@@ -401,7 +401,7 @@ Env_rasters_post_sans_pH <- mask_negative_O2(post_sans_pH_results$stack, lvl2_O2
 
 
 # NOTE: post_sans_o2 and post_sans_ph use occ = epme_data_post (not the matching *_sans_* occurrence sets).
-# Kept exactly as in the original; change only if that was not intended.
+# Kept as in the original analysis.
 # Run the ENM
 scenarios <- list(
   "pre_sans_o2"   = list(stack = Env_rasters_pre_sans_o2,   occ = epme_data_pre_sans_o2),

@@ -5,32 +5,32 @@
 # Run the whole file, or select just one SECTION and run it: every section loads the caches it needs
 # at its top, so it works in a fresh R session. See README.md for the run order.
 #
-# You also need your trait table with one row per taxon and the columns  phylum, Ao, Eo
-# Either have a data frame called `Ao_and_Eo` in your session, or save it as Data/Ao_and_Eo.csv
-# (write.csv(Ao_and_Eo, "Data/Ao_and_Eo.csv", row.names = FALSE)). Note where the values came from
-# (citation, version) before you show this work: they are not created anywhere in these scripts.
+# Also needs the trait table (one row per taxon; columns phylum, Ao, Eo), either as a data frame called
+# `Ao_and_Eo` in the session or saved as Data/Ao_and_Eo.csv
+# (write.csv(Ao_and_Eo, "Data/Ao_and_Eo.csv", row.names = FALSE)). The trait values are not
+# created by these scripts.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("sf", "dplyr", "tidyverse", "PaleoClimR", "terra", "AquaEnv"))
 
 # Settings used in every section
 t_ref   <- 15                                  # degC reference temperature for Phi
-# CHANGE 2 (new setting): the Phi value at or above which a phylum counts as able to live in a cell.
+# The Phi value at or above which a phylum counts as able to live in a cell.
 # It is used for the "habitable" layers in section 15, and by the threshold predictor in 06_models_phi.R and
-# 07_phi_predictor_tests.R. Phi = 1 is the point where oxygen supply just meets RESTING demand, but only if your Ao
+# 07_phi_predictor_tests.R. Phi = 1 is the point where oxygen supply just meets RESTING demand, but only if the Ao
 # values are on the Deutsch/Penn scale; most animals need a higher critical Phi to stay active. Replace 1 with the
-# critical Phi from your source for your taxa. Set to NULL to switch these features off.
+# literature critical Phi for the taxa. Set to NULL to switch these features off.
 phi_crit <- 1
 mi_grid <- terra::rast(xmin = -180, xmax = 180, ymin = -90, ymax = 90,
-                       resolution = c(1, 1), crs = "EPSG:4326")   # 1 degree grid (your original MI script)
+                       resolution = c(1, 1), crs = "EPSG:4326")   # 1 degree grid (as in the original MI script)
 
 ############################################################################################################
 # SECTION 13: Functions for seawater pO2 and the Metabolic Index
@@ -40,7 +40,7 @@ mi_grid <- terra::rast(xmin = -180, xmax = 180, ymin = -90, ymax = 90,
 # UNITS (the chain that can fail silently):
 #   cGENIE O2 is mol/kg  ->  pO2_() multiplies by 1e6 to get umol/kg (same unit as the Garcia & Gordon solubility)
 #   pO2_() returns uatm  ->  pO2() divides by 1000 to give matm  ->  metabolic_index() divides by 1000 to give atm
-# Well-oxygenated surface water should come out near 200 matm; section 14 prints the range so you can check.
+# Well-oxygenated surface water should come out near 200 matm; section 14 prints the range as a check.
 
 # press
 press <- function(d, lat)
@@ -202,20 +202,20 @@ metabolic_index <- function(Ao, pO2, Eo, t, t_ref)
 
 }
 
-# ---- CHANGE 1 (new): pO2 and Phi calculated on cGENIE's own grid cells ------------------------------------
-# WHAT CHANGED: pO2 and Phi used to be calculated AFTER the model output had been painted onto a regular grid
+# ---- pO2 and Phi calculated on cGENIE's own grid cells ------------------------------------
+# pO2 and Phi used to be calculated AFTER the model output had been painted onto a regular grid
 # (rasterised), grid cell by grid cell, using each regular-grid cell's centre latitude. The two functions below
 # calculate them directly on the cGENIE cell tables (one row per model cell, as returned by cGENIE.data()) and
 # return a table with the same cell columns, which cGENIE_df_to_raster() can then paint onto any grid.
-# WHY:
+# Reasons:
 #  a) The pressure correction now uses each model cell's own latitude (lat.mid), not the latitude of whichever
 #     regular-grid cell happens to cover it (up to 5 degrees different on the 10 degree grid the models use).
 #  b) Phi becomes an ordinary cell table, so it goes through exactly the same rasterising code as every other
 #     variable, at 1 degree (Panoply) or 10 degrees (MaxEnt layers), without being recalculated differently.
 #  c) Cells with negative O2 (a model artefact) are removed once, here, instead of in several places.
-# HONEST NOTE: painting onto a grid picks the model cell under each grid-cell centre (a lookup, not an average), so
+# Note: painting onto a grid picks the model cell under each grid-cell centre (a lookup, not an average), so
 # the numbers change only slightly compared with the old order of operations. Section 16 of 06_models_phi.R prints
-# the size of the difference, so you can see it instead of taking this on trust.
+# the size of the difference as a check.
 
 cgenie_cell_keys <- c("lon.min", "lon.max", "lat.min", "lat.max")
 
@@ -255,7 +255,7 @@ cgenie_phi_df <- function(cells, Ao, Eo, t_ref) {
 # Writes cache: 05_metabolic_index: mi_pre, mi_post, mi_env_pre, mi_env_post, Ao_and_Eo_averages, depth_m
 # Also writes : Data/MI_occurrences_pre.csv, Data/MI_occurrences_post.csv
 # Needs section 13 run first in this session (the functions).
-# CHANGES vs your original MI script: (1) occurrences come from cache 02_split, so they match the ENM data;
+# Differences from the original MI script: (1) occurrences come from cache 02_split, so they match the ENM data;
 # (2) Ao/Eo are joined to the post-extinction data as well as the pre; (3) depth is read from the model's own
 # `zt` instead of being typed in; (4) the extraction loop is the shared process_env_set() from 00_setup.R.
 
@@ -318,7 +318,7 @@ message("(well-oxygenated surface water should be near 200 matm; values ~1000x o
 if (!exists("Ao_and_Eo")) {
   ao_file <- file.path("Data", "Ao_and_Eo.csv")
   if (!file.exists(ao_file)) {
-    stop("No `Ao_and_Eo` data frame in this session and no ", ao_file, ". Save your trait table there with ",
+    stop("No `Ao_and_Eo` data frame in this session and no ", ao_file, ". Save the trait table there with ",
          "write.csv(Ao_and_Eo, \"Data/Ao_and_Eo.csv\", row.names = FALSE). Columns needed: phylum, Ao, Eo.",
          call. = FALSE)
   }
@@ -361,24 +361,24 @@ save_cache("05_metabolic_index", c("mi_pre", "mi_post", "mi_env_pre", "mi_env_po
 ############################################################################################################
 # Reads cache : 03_climate (the cGENIE cell tables), 05_metabolic_index (Ao/Eo averages and depth)
 # Writes      : Data/phi_pre_extinction.nc, Data/phi_post_extinction.nc   (one epoch each, as before)
-#               Data/phi_pre_post_combined.nc                              (NEW: both epochs plus change layers)
+#               Data/phi_pre_post_combined.nc                              (both epochs plus change layers)
 # Needs section 13 run first in this session (the functions).
 # Variables (each file has dimensions lon, lat and depth; depth has one value, the model's level-2 depth):
 #   pO2, temp, phi_<phylum> (one per phylum with Ao/Eo), phi_mean_all_phyla, and, if phi_crit is set,
 #   phi_habitable_n and phi_habitable_frac. Land and negative-O2 cells are missing (NA).
 # In Panoply: open the file, double-click a variable (e.g. phi_Mollusca) and choose "Create Plot".
 #
-# CHANGES vs the previous version of this section, and why:
+# Design notes:
 #  1. Phi is calculated on the cGENIE cells (cgenie_phi_df in section 13) and then painted onto the 1 degree grid,
-#     instead of being calculated from already-painted rasters. WHY: each cell's own latitude is used for the
+#     instead of being calculated from already-painted rasters. Reason: each cell's own latitude is used for the
 #     pressure term, and the layers are built by the same code as every other variable (see section 13).
-#  2. NEW layers phi_habitable_n and phi_habitable_frac: the number, and fraction, of phyla whose Phi is at or above
-#     phi_crit in each cell. WHY: it shows habitat compression directly (where, and for how many groups, oxygen
+#  2. Layers phi_habitable_n and phi_habitable_frac: the number, and fraction, of phyla whose Phi is at or above
+#     phi_crit in each cell. Reason: it shows habitat compression directly (where, and for how many groups, oxygen
 #     supply stops being enough), which a single Phi map does not. Only written if phi_crit is not NULL.
-#  3. NEW file phi_pre_post_combined.nc with an `epoch` dimension (1 = pre, 2 = post). WHY: in Panoply you can
+#  3. File phi_pre_post_combined.nc with an `epoch` dimension (1 = pre, 2 = post). Reason: in Panoply one can
 #     flip between the two epochs for the same variable on the same colour scale, instead of opening two files and
 #     keeping two colour scales matched by hand.
-#  4. NEW <name>_change variables in the combined file (post minus pre). WHY: the change map is the result that
+#  4. <name>_change variables in the combined file (post minus pre). Reason: the change map is the result that
 #     matters for the extinction question, and it is easier to read as one layer than as two maps side by side.
 #     Cells that are missing in either epoch are missing in the change layer.
 # Untested in Panoply itself: check the printed ranges, and that the epoch slider appears. If Panoply does not

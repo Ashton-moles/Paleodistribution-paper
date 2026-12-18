@@ -7,12 +7,12 @@
 # at its top, so it works in a fresh R session. See README.md for the run order.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("sf", "ggplot2", "paletteer", "dplyr", "tidyverse", "PaleoClimR", "patchwork", "tidyr", "ggpattern", "FSA", "exactRankTests"))
@@ -788,7 +788,7 @@ save_cache("09_importance", c(
 ############################################################################################################
 # Reads cache : 06c_enm_final
 # Writes cache: (none)
-# NOTE: Many tests below use `DOM.permutation.importance`, but the ENM variable sets use `POC`, so those columns do not exist. Those lines will error (or test NULL) until you decide which variable is intended.
+# NOTE: Many tests below use `DOM.permutation.importance`, but the ENM variable sets use `POC`, so those columns do not exist. Those lines will error (or test NULL) until the intended variable (DOM or POC) is confirmed.
 # NOTE: The niche_test_results block that used to sit here needs `combined_niche`, which is built in script 12; it moved there.
 
 load_cache("06c_enm_final")
@@ -1440,7 +1440,7 @@ load_cache("02_split")
 ##############################################
 # paleolat graph
 ###############################################
-# Ensure you have your full list of numeric stages for consistent axes
+# Full list of numeric stages, for consistent axes
 all_stages <- as.numeric(as.character(unique(global_survivor_epme_data$stg)))
 phyla_list <- unique(global_survivor_epme_data$phylum)
 

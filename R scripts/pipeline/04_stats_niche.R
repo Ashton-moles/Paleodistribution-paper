@@ -6,12 +6,12 @@
 # at its top, so it works in a fresh R session. See README.md for the run order.
 
 # Project folder. If this path is wrong on this computer, either edit it here, or set the working directory
-# yourself first (RStudio: Session > Set Working Directory > Choose Directory) and leave this line as is.
+# to the project folder first (RStudio: Session > Set Working Directory > Choose Directory).
 project_dir <- "C:/Users/moles/OneDrive - University of Southampton/Paleodistribution paper"
 if (dir.exists(project_dir)) setwd(project_dir)
 if (!file.exists("R scripts/pipeline/00_setup.R")) {
   stop("Can't find 'R scripts/pipeline/00_setup.R' from the working directory (", getwd(), "). ",
-       "Set the working directory to your 'Paleodistribution paper' folder, or edit project_dir above.")
+       "Set the working directory to the project folder, or edit project_dir above.")
 }
 source("R scripts/pipeline/00_setup.R")
 use_pkgs(c("tidyr", "broom", "FSA", "exactRankTests", "ggplot2", "dplyr", "tidyverse", "patchwork"))
@@ -21,7 +21,7 @@ use_pkgs(c("tidyr", "broom", "FSA", "exactRankTests", "ggplot2", "dplyr", "tidyv
 ############################################################################################################
 # Reads cache : 02_split, 04_extracted, 06c_enm_final, 09_importance
 # Writes cache: (none)
-# NOTE: Several lines use `DOM` (columns, pivot_longer, make_var_plot) but the data contain `POC`; they will error until you decide which variable is intended.
+# NOTE: Several lines use `DOM` (columns, pivot_longer, make_var_plot) but the data contain `POC`; they will error until the intended variable (DOM or POC) is confirmed.
 # NOTE: niche_data_not_scaled was never defined in the original; that plot is disabled.
 
 load_cache("02_split")
@@ -312,7 +312,7 @@ for (i in 1:length(motility_list)) {
     geom_histogram(aes(y = after_stat(density)), 
                    bins = 30, alpha = 0.8, position = "identity") +
     geom_density(alpha = 0.4, colour = "black") +
-    # CHANGE 1: Use ncol = 1 and strip.position = "left" to stack variables vertically
+    # Use ncol = 1 and strip.position = "left" to stack variables vertically
     facet_wrap(~Variable, scales = "free", ncol = 1, strip.position = "left") +
     scale_fill_manual(values = my_colors) +
     labs(title = p, x = NULL, y = NULL) +
