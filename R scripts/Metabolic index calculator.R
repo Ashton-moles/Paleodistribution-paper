@@ -183,11 +183,11 @@ press <- function(d, lat)
 p_corr_pp <- function(pp, p, t, species="O2")
 {
   nu <- switch(species,
-               O2 =mean(31.9, 31.9, 32.2, 32.3, 32, 31.7),      # cm^3/mol (molar volume of O2 here)
-               CO2=mean(35.3, 34.4),
-               N2 =mean(33.2, 33.2, 33.5),
-               Ar =mean(32.3, 32.1),
-               He =mean(29.7, 29.7))
+               O2 =mean(c(31.9, 31.9, 32.2, 32.3, 32, 31.7)),      # cm^3/mol (molar volume of O2 here)
+               CO2=mean(c(35.3, 34.4)),
+               N2 =mean(c(33.2, 33.2, 33.5)),
+               Ar =mean(c(32.3, 32.1)),
+               He =mean(c(29.7, 29.7)))
   R  <- 8.314472  # J/(mol*K) = Nm/(mol*K) = kg*m^2/s^2/(mol*K)
   P1 <- 0         # atm = 1.01325 bar = 1.01325*10^5 N/m^2
   T  <- t+273.15  # K
